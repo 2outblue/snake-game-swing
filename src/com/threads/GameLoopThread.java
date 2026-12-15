@@ -1,32 +1,36 @@
 package com.threads;
 
+import com.components.ComponentFactory;
+import com.components.snake.SnakeHead;
+import com.constants.ComponentBounds;
+import com.game_objects.SmallFood;
+import com.game_objects.Snake;
+import com.game_utility.Difficulty;
+import com.game_utility.MapCollisionData;
 import com.GameManager;
 import com.SoundManager;
-import com.components.ComponentFactory;
 import com.ScoreManager;
-import com.constants.ComponentBounds;
 import com.constants.Direction;
-import com.game_objects.SmallFood;
-import com.components.snake.SnakeHead;
-import com.game_objects.Snake;
-import com.game_utility.MapCollisionData;
-import com.game_utility.Difficulty;
 
 import java.awt.*;
 import java.util.Random;
+import java.util.concurrent.locks.LockSupport;
 
 
 // Rename to InGameThread, or GameTickThread ?
 // Started only when startGame() is called in the GameManager, takes care of movement, the food and collision checking
 public class GameLoopThread extends Thread {
 
-    private final int TICK_RATE = 31;
+//    private final int TICK_RATE = 31;
+
+    private final long TPS = 20;
+
+    private final long TICK_INTERVAL = 1_000_000_000L / TPS;
 
     private final Snake snake;
 
     private SmallFood smallFood;
 
-    //maybe should be isRunning ?
     private boolean isRunning;
 
     private Rectangle headBounds;
@@ -47,71 +51,85 @@ public class GameLoopThread extends Thread {
     @Override
     public void run() {
         spawnFood();
-        Direction updatedDirection = snake.getHead().getDirection();
-        int step = 6;
+//        Direction updatedDirection = snake.getHead().getDirection();
+        long nextTick = System.nanoTime();
         while (isRunning) {
-            SnakeHead head = snake.getHead();
-            headBounds = head.getBounds();
+            long now = System.nanoTime();
 
-            // This skips checking for the actual direction once per two 'frames/ticks' (or updates) -this is
-            // so the snake can't turn around quicker than 12px (twice the value of 'step') - which would be less than its body width
-            // and it will immediately collide with itself - this creates another problem, - you can have two
-            // direction inputs within the time it takes for the two ticks to pass, so if you are going UP you can
-            // input RIGHT and then (very quickly) DOWN -> updatedDirection would be DOWN so the snake makes 180 deg turn
-            // and still self collides -> this is solved in the ArrowKeysListener (which updates the direction data of the SnakeHead)
-            if (!skip) {
-                updatedDirection = head.getDirection();
-                skip = true;
+            if (now - nextTick >= 0) {
+                doTick();
+
+                nextTick += TICK_INTERVAL;
             } else {
-                skip = false;
+                LockSupport.parkNanos(nextTick - now);
             }
-            if (!snake.isStopped()) {
-                if (updatedDirection == Direction.UP) {
-                    head.setBounds(headBounds.x, headBounds.y - step, headBounds.width, headBounds.height);
-                    head.setAngle(3.141592653);
-                    snake.setPreviousDirectionInput(Direction.UP);
-                } else if (updatedDirection == Direction.DOWN) {
-                    head.setBounds(headBounds.x, headBounds.y + step, headBounds.width, headBounds.height);
-                    head.setAngle(0.0);
-                    snake.setPreviousDirectionInput(Direction.DOWN);
-                } else if (updatedDirection == Direction.LEFT) {
-                    head.setBounds(headBounds.x - step, headBounds.y, headBounds.width, headBounds.height);
-                    head.setAngle(1.5708);
-                    snake.setPreviousDirectionInput(Direction.LEFT);
-                } else if (updatedDirection == Direction.RIGHT) {
-                    head.setBounds(headBounds.x + step, headBounds.y, headBounds.width, headBounds.height);
-                    head.setAngle(4.71239);
-                    snake.setPreviousDirectionInput(Direction.RIGHT);
-                }
+        }
+    }
 
-
-                if (borderCollision() || selfCollision()) {
-                    SoundManager.getInstance().playEndGame();
-                    ScoreManager.getInstance().saveScore();
-                    try {
-                        // Freezes the game for half a second when the game ends before the end game screen appears
-                        sleep(500);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
-                    GameManager.getInstance().endGame();
-                }
-
-                if (foodCollision()) {
-                    SoundManager.getInstance().playFoodCollision();
-                    GameManager.getInstance().removeFood(smallFood);
-                    GameManager.getInstance().growSnake();
-                    ScoreManager.getInstance().increaseScore();
-
-                    spawnFood();
-                }
-                snake.paintBody(headBounds);
+    private void doTick() {
+        if (snake.isDying()) {
+            long deathTime = snake.getDeathTime();
+            // Effectively freezes the game for half a second when the game ends before the end game screen appears
+            if (System.nanoTime() - deathTime >= 500_000_000L) {
+                GameManager.getInstance().endGame();
             }
-            try {
-                Thread.sleep(TICK_RATE);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+            return;
+        }
+
+        Direction updatedDirection = snake.getHead().getDirection();
+        int step = 10;
+        SnakeHead head = snake.getHead();
+        headBounds = head.getBounds();
+
+        // This skips checking for the actual direction once per two 'frames/ticks' (or updates) -this is
+        // so the snake can't turn around quicker than 12px (twice the value of 'step') - which would be less than its body width
+        // and it will immediately collide with itself - this creates another problem, - you can have two
+        // direction inputs within the time it takes for the two ticks to pass, so if you are going UP you can
+        // input RIGHT and then (very quickly) DOWN -> updatedDirection would be DOWN so the snake makes 180 deg turn
+        // and still self collides -> this is solved in the ArrowKeysListener (which updates the direction data of the SnakeHead)
+        if (!skip) {
+            updatedDirection = head.getDirection();
+            skip = true;
+        } else {
+            skip = false;
+        }
+        if (!snake.isStopped()) {
+            if (updatedDirection == Direction.UP) {
+                head.setBounds(headBounds.x, headBounds.y - step, headBounds.width, headBounds.height);
+                head.setAngle(3.141592653);
+                snake.setPreviousDirectionInput(Direction.UP);
+            } else if (updatedDirection == Direction.DOWN) {
+                head.setBounds(headBounds.x, headBounds.y + step, headBounds.width, headBounds.height);
+                head.setAngle(0.0);
+                snake.setPreviousDirectionInput(Direction.DOWN);
+            } else if (updatedDirection == Direction.LEFT) {
+                head.setBounds(headBounds.x - step, headBounds.y, headBounds.width, headBounds.height);
+                head.setAngle(1.5708);
+                snake.setPreviousDirectionInput(Direction.LEFT);
+            } else if (updatedDirection == Direction.RIGHT) {
+                head.setBounds(headBounds.x + step, headBounds.y, headBounds.width, headBounds.height);
+                head.setAngle(4.71239);
+                snake.setPreviousDirectionInput(Direction.RIGHT);
             }
+
+
+            if (borderCollision() || selfCollision()) {
+                snake.setDying(true);
+                snake.setDeathTime(System.nanoTime());
+                SoundManager.getInstance().playEndGame();
+                ScoreManager.getInstance().saveScore();
+                return;
+            }
+
+            if (foodCollision()) {
+                SoundManager.getInstance().playFoodCollision();
+                GameManager.getInstance().removeFood(smallFood);
+                GameManager.getInstance().growSnake(10);
+                ScoreManager.getInstance().increaseScore();
+
+                spawnFood();
+            }
+            snake.paintBody(headBounds);
         }
     }
 
@@ -143,6 +161,7 @@ public class GameLoopThread extends Thread {
         }
         return false;
     }
+
     private boolean selfCollision() {
         int headX = headBounds.x;
         int headY = headBounds.y;
@@ -172,6 +191,7 @@ public class GameLoopThread extends Thread {
         }
         return false;
     }
+
     private boolean foodCollision() {
         //can headBounds.x/y cause issues? (not .get, so its not going through a sync method?)
         int snakeX = headBounds.x;

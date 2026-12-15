@@ -15,6 +15,8 @@ public class Snake {
     private Direction previousDirectionInput;
 
     private boolean stopped;
+    private boolean isDying;
+    private long deathTime = 0;
 
     public Snake(SnakeHead head, List<SnakeBody> body, List<SnakeBody> tail) {
         this.head = head;
@@ -74,12 +76,28 @@ public class Snake {
         this.currentDirectionInput = currentDirectionInput;
     }
 
-    public boolean isStopped() {
+    public synchronized boolean isStopped() {
         return stopped;
     }
 
-    public void setStopped(boolean moving) {
+    public synchronized void setStopped(boolean moving) {
         this.stopped = moving;
+    }
+
+    public synchronized boolean isDying() {
+        return isDying;
+    }
+
+    public synchronized void setDying(boolean dying) {
+        isDying = dying;
+    }
+
+    public synchronized long getDeathTime() {
+        return deathTime;
+    }
+
+    public synchronized void setDeathTime(long deathTime) {
+        this.deathTime = deathTime;
     }
 
     public synchronized Direction getPreviousDirectionInput() {

@@ -1,7 +1,7 @@
 package com.components.menu;
 
-import com.constants.Resources;
 import com.game_utility.Difficulty;
+import com.constants.Resources;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;

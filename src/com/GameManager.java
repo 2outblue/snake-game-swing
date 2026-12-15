@@ -1,13 +1,13 @@
 package com;
 
 import com.components.ComponentFactory;
-import com.constants.ComponentBounds;
 import com.components.menu.DifficultyMark;
-import com.game_objects.SmallFood;
 import com.components.snake.SnakeBody;
+import com.constants.ComponentBounds;
+import com.game_objects.SmallFood;
 import com.game_objects.Snake;
-import com.game_utility.MapCollisionData;
 import com.game_utility.Difficulty;
+import com.game_utility.MapCollisionData;
 
 import javax.swing.*;
 import java.awt.*;
@@ -80,11 +80,7 @@ public class GameManager {
         layeredPane.requestFocusInWindow();
 
         // initially the snake has only one body part (excluding the tail) - this makes the snake a bit longer when starting a game
-        growSnake();
-        growSnake();
-        growSnake();
-        growSnake();
-        growSnake();
+        growSnake(4);
     }
     public synchronized void restart() {
         layeredPane.removeAll();
@@ -110,16 +106,22 @@ public class GameManager {
             layeredPane.add(tailPart, JLayeredPane.PALETTE_LAYER);
         }
     }
-    public synchronized void growSnake() {
+    public synchronized void growSnake(int amount) {
+        if (amount <= 0) {return;}
         // Ads two body parts per call of this method
-        SnakeBody body = componentFactory.createBodyPart();
-        layeredPane.add(body, JLayeredPane.PALETTE_LAYER);
+        for (int i = 0; i < amount; i++) {
+            SnakeBody body = componentFactory.createBodyPart();
+            layeredPane.add(body, JLayeredPane.PALETTE_LAYER);
+            snake.grow(body);
+        }
+//        SnakeBody body = componentFactory.createBodyPart();
+//        layeredPane.add(body, JLayeredPane.PALETTE_LAYER);
+//
+//        SnakeBody body2 = componentFactory.createBodyPart();
+//        layeredPane.add(body2, JLayeredPane.PALETTE_LAYER);
 
-        SnakeBody body2 = componentFactory.createBodyPart();
-        layeredPane.add(body2, JLayeredPane.PALETTE_LAYER);
-
-        snake.grow(body);
-        snake.grow(body2);
+//        snake.grow(body);
+//        snake.grow(body2);
     }
     public synchronized void pauseGame() {
         if (snake.isStopped()) {
@@ -147,16 +149,19 @@ public class GameManager {
 
         inGame = false;
         snake.setStopped(true);
+        threadGovernor.closeAllThreads();
     }
 
     public void renderFood(SmallFood sf) {
         layeredPane.add(sf, JLayeredPane.PALETTE_LAYER);
     }
+
     public void removeFood(SmallFood sf) {
         layeredPane.remove(sf);
         layeredPane.revalidate();
         layeredPane.repaint();
     }
+
     private void renderMap() {
         layeredPane.revalidate();
         layeredPane.repaint();
@@ -186,15 +191,19 @@ public class GameManager {
 
         layeredPane.add(bestScore, JLayeredPane.MODAL_LAYER);
     }
+
     public void updateBestScore(String value) {
         bestScore.setText(value);
     }
+
     private void renderCurrentScore() {
         layeredPane.add(score, JLayeredPane.MODAL_LAYER);
     }
+
     public void updateCurrentScore(String value){
         score.setText(value);
     }
+
     public synchronized boolean inGame() {
         return inGame;
     }

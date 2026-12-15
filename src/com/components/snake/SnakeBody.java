@@ -30,6 +30,18 @@ public class SnakeBody extends SnakeComponent{
             int y = (getHeight() - image2.getHeight(this)) / 2;
             g2d.drawImage(image2, x, y, this);
         }
+
+
+//        if (image != null) {
+//            AffineTransform transform = new AffineTransform();
+//            // Translate to the center of the component
+//            transform.translate(getWidth() / 2.0, getHeight() / 2.0);
+//            // Translate back to the top-left corner
+//            transform.translate(-image.getWidth(this) / 2.0, -image.getHeight(this) / 2.0);
+//            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+//            g2d.drawImage(image, transform, this);
+//        }
+        g2d.dispose();
     }
 
     public synchronized void setSquareTransparency(float transparency) {

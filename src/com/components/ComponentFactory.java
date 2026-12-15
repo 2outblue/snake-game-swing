@@ -1,22 +1,22 @@
 package com.components;
 
-import com.components.background.GameMapComponent;
 import com.components.background.BestScoreLabel;
+import com.components.background.GameMapComponent;
 import com.components.menu.*;
+import com.components.snake.SnakeBody;
+import com.components.snake.SnakeHead;
+import com.event_listeners.ArrowKeysListener;
+import com.event_listeners.PauseListener;
+import com.event_listeners.menu_events.BackToMenuListener;
+import com.event_listeners.menu_events.ButtonHoverListener;
+import com.event_listeners.menu_events.MenuButtonActionListener;
+import com.game_objects.SmallFood;
+import com.game_objects.Snake;
+import com.game_utility.Difficulty;
 import com.components.menu.MenuBackgroundComponent;
 import com.constants.ComponentBounds;
 import com.constants.Direction;
 import com.constants.Resources;
-import com.event_listeners.ArrowKeysListener;
-import com.event_listeners.PauseListener;
-import com.game_objects.SmallFood;
-import com.components.snake.SnakeBody;
-import com.components.snake.SnakeHead;
-import com.event_listeners.menu_events.BackToMenuListener;
-import com.event_listeners.menu_events.ButtonHoverListener;
-import com.event_listeners.menu_events.MenuButtonActionListener;
-import com.game_objects.Snake;
-import com.game_utility.Difficulty;
 
 import javax.swing.*;
 import java.awt.*;
